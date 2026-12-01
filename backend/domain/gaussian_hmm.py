@@ -54,7 +54,18 @@ def train(series):
 
 def decode(history,series):
     means,variances,starts,transitions=train(history)
-    emit=emission(np.asarray(series),means,variances)
+    tail,details=decode_with_params(series,means,variances,starts,transitions)
+    details["reference_sequences"]=len(history)
+    return tail,details
+
+
+def decode_with_params(series,means,variances,starts,transitions):
+    """Viterbi decode against frozen model parameters (candidate trial or active version)."""
+    means=np.asarray(means,dtype=float)
+    variances=np.asarray(variances,dtype=float)
+    starts=np.asarray(starts,dtype=float)
+    transitions=np.asarray(transitions,dtype=float)
+    emit=emission(np.asarray(series,dtype=float),means,variances)
     score=np.log(starts)+emit[0]
     parents=[]
     for point in emit[1:]:
@@ -71,5 +82,5 @@ def decode(history,series):
         if state!="steady":
             break
         tail+=1
-    return tail, {"states":states,"means":means.tolist(),"variances":variances.tolist(),
-                  "transition_matrix":transitions.tolist(),"reference_sequences":len(history)}
+    return tail,{"states":states,"means":means.tolist(),"variances":variances.tolist(),
+                 "transition_matrix":transitions.tolist()}
